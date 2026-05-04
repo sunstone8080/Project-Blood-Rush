@@ -6,10 +6,8 @@ using TMPro;
 public class CocktailSystem : MonoBehaviour
 {
     public event System.Action<string> OnDrinkSubmitted;
+    public event System.Action<string> OnIngredientAdded;
     public static CocktailSystem Instance { get; private set; }
-
-    [Header("UI Text")]
-    public TMP_Text cocktailDisplayText;
 
     [Header("Held Position")]
     private Vector3 holdLocalPosition = new Vector3(0.85f, -0.35f, 1f);
@@ -29,7 +27,7 @@ public class CocktailSystem : MonoBehaviour
         { "Eyeballiti", new List<string> { "Eyeballs", "Bloodtonic", "Syrup" } },
         { "Cranial Cocktail", new List<string> { "Brain", "Syrup", "Bloodtonic", "Orange" } },
         { "Finger Float", new List<string> { "Fingers", "Tears", "Fawnka" } },
-        { "Dark & Growly", new List<string> { "Moonrocks", "Tears", "Fawnka", "Orange" } }
+        { "Dark ’n Stormy", new List<string> { "Moonrocks", "Tears", "Fawnka", "Orange" } }
     };
 
     private void Awake()
@@ -56,8 +54,7 @@ public class CocktailSystem : MonoBehaviour
         currentDrink.Clear();
         currentDrink.Add(Normalize(baseIngredient));
         drinkCompleted = false;
-
-        UpdateUI();
+        OnIngredientAdded?.Invoke(baseIngredient);
     }
 
     public void AddIngredient(string ingredientName)
@@ -66,21 +63,20 @@ public class CocktailSystem : MonoBehaviour
 
         if (currentDrink.Count == 0)
         {
-            Debug.LogWarning("Start with a base ingredient first.");
+            GameManager.Instance.SetPrompt("Start with a Key Ingredient first!", 1);
             return;
         }
 
         currentDrink.Add(Normalize(ingredientName));
 
-        UpdateUI();
+        OnIngredientAdded?.Invoke(ingredientName);
 
-        //  FIX: delayed evaluation prevents missing last ingredient
         StartCoroutine(EvaluateAfterFrame());
-    }
+    }   
 
     private IEnumerator EvaluateAfterFrame()
     {
-        yield return null; // wait 1 frame so all systems update
+        yield return null;
 
         if (drinkCompleted) yield break;
 
@@ -103,16 +99,12 @@ public class CocktailSystem : MonoBehaviour
 
         Debug.Log("Submitted: " + result);
 
-      
         OnDrinkSubmitted?.Invoke(result);
 
-       
         ResetDrink();
 
         currentDrink.Clear();
         drinkCompleted = false;
-
-        UpdateUI();
     }
 
     private void ReplaceHeldCocktail(string recipeName)
@@ -139,6 +131,7 @@ public class CocktailSystem : MonoBehaviour
             default: return unknownCocktailPrefab;
         }
     }
+
     public void ResetDrink()
     {
         Debug.Log("ResetDrink called");
@@ -146,13 +139,9 @@ public class CocktailSystem : MonoBehaviour
         currentDrink.Clear();
         drinkCompleted = false;
 
-        // remove held object
         SelectableObject.ClearHeldItem();
-
-        // clear UI completely
-        if (cocktailDisplayText != null)
-            cocktailDisplayText.text = "";
     }
+
     private string GetMatchedRecipe()
     {
         foreach (var recipe in recipes)
@@ -179,25 +168,12 @@ public class CocktailSystem : MonoBehaviour
 
         return true;
     }
+
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.R))
         {
             ResetDrink();
-        }
-    }
-    private void UpdateUI()
-    {
-        if (cocktailDisplayText == null)
-            return;
-
-        if (currentDrink.Count == 0)
-        {
-            cocktailDisplayText.text = "";
-        }
-        else
-        {
-            cocktailDisplayText.text = "Cocktail: " + string.Join(", ", currentDrink) + "\npress R to reset";
         }
     }
 

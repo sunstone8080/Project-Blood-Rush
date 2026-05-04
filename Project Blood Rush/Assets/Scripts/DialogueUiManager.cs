@@ -9,29 +9,25 @@ public class DialogueUiManager : MonoBehaviour
     public TMP_Text nameText;
     public TMP_Text dialogueText;
     public GameObject dialogueBox;
-
     private Queue<string> names = new Queue<string>();
     private Queue<string> sentences = new Queue<string>();
-
     [SerializeField] private float typingSpeed = 0.02f;
-
     private Coroutine typingCoroutine;
     private bool isTyping = false;
     private string currentSentence;
-
     private bool _isDialogueActive = false;
-
     private InputHandler _inputHandler;
 
     // ===== DRINK SYSTEM =====
     private bool waitingForDrink = false;
     private string requestedDrink = "";
-
     private Queue<string> goodReactions = new Queue<string>();
     private Queue<string> badReactions = new Queue<string>();
     private Queue<string> wrongReactions = new Queue<string>();
-
     private List<string> ingredientList = new List<string>();
+
+
+    private HashSet<string> shownIngredients = new HashSet<string>();
 
     [Header("Ingredient List Text")]
     public TMP_Text drinkTitleText;
@@ -45,12 +41,14 @@ public class DialogueUiManager : MonoBehaviour
     {
         _inputHandler = FindObjectOfType<InputHandler>();
         dialogueBox.SetActive(false);
-
         playerMovement = FindObjectOfType<PlayerMovement>();
 
         if (CocktailSystem.Instance != null)
         {
             CocktailSystem.Instance.OnDrinkSubmitted += OnDrinkSubmitted;
+
+         
+            CocktailSystem.Instance.OnIngredientAdded += OnIngredientAdded;
         }
     }
 
@@ -60,9 +58,6 @@ public class DialogueUiManager : MonoBehaviour
 
         if (_inputHandler != null && Input.GetMouseButtonDown(0))
         {
-            //if (waitingForDrink)
-            //    return;
-
             DisplayNextLine();
         }
     }
@@ -72,7 +67,6 @@ public class DialogueUiManager : MonoBehaviour
         _isDialogueActive = true;
         dialogueBox.SetActive(true);
         notepadUi.SetActive(false);
-
         names.Clear();
         sentences.Clear();
         goodReactions.Clear();
@@ -80,7 +74,6 @@ public class DialogueUiManager : MonoBehaviour
         wrongReactions.Clear();
 
         string[] lines = dialogue.text.Split('\n');
-
         bool inReactions = false;
 
         foreach (string raw in lines)
@@ -91,7 +84,6 @@ public class DialogueUiManager : MonoBehaviour
             if (line.StartsWith("Drink Order:"))
             {
                 requestedDrink = line.Replace("Drink Order:", "").Trim();
-
                 names.Enqueue("SYSTEM");
                 sentences.Enqueue("[REQUEST_TRIGGER]");
                 continue;
@@ -111,11 +103,11 @@ public class DialogueUiManager : MonoBehaviour
                     badReactions.Enqueue(line.Replace("Bad:", "").Trim());
                 else if (line.StartsWith("Wrong:"))
                     wrongReactions.Enqueue(line.Replace("Wrong:", "").Trim());
+
                 continue;
             }
 
             string[] parts = line.Split(':');
-
             if (parts.Length == 2)
             {
                 names.Enqueue(parts[0].Trim());
@@ -147,9 +139,7 @@ public class DialogueUiManager : MonoBehaviour
         {
             waitingForDrink = true;
             InitializeIngredientList();
-
-            
-            DisplayNextLine(); 
+            DisplayNextLine();
             return;
         }
 
@@ -170,13 +160,11 @@ public class DialogueUiManager : MonoBehaviour
         isTyping = false;
     }
 
-  
     void OnDrinkSubmitted(string drinkName)
     {
         if (!waitingForDrink) return;
 
         waitingForDrink = false;
-
         notepadUi.SetActive(false);
 
         string normalizedInput = Normalize(drinkName);
@@ -198,17 +186,8 @@ public class DialogueUiManager : MonoBehaviour
 
     void ShowReaction(Queue<string> reactionLines)
     {
-        //if (typingCoroutine != null)
-        //{
-        //    StopCoroutine(typingCoroutine);
-        //    typingCoroutine = null;
-        //}
-
-        //isTyping = false;
-
         names.Clear();
         sentences.Clear();
-
         dialogueBox.SetActive(true);
         _isDialogueActive = true;
 
@@ -222,7 +201,6 @@ public class DialogueUiManager : MonoBehaviour
             }
             else
             {
-                // fallback
                 names.Enqueue("???");
                 sentences.Enqueue(line.Trim());
             }
@@ -234,10 +212,10 @@ public class DialogueUiManager : MonoBehaviour
     public void EndDialogue()
     {
         _isDialogueActive = false;
-        //waitingForDrink = false;
         dialogueBox.SetActive(false);
-        if (waitingForDrink) notepadUi.SetActive(true);
 
+        if (waitingForDrink)
+            notepadUi.SetActive(true);
 
         if (playerMovement != null)
         {
@@ -267,20 +245,36 @@ public class DialogueUiManager : MonoBehaviour
         return s.Replace(" ", "").ToLower();
     }
 
-    // puts the drink ingredients on the notepad UI
+
     public void InitializeIngredientList()
     {
-        if(requestedDrink != "" && waitingForDrink)
+        if (requestedDrink != "" && waitingForDrink)
         {
             ingredientList = CocktailSystem.Instance.GetRecipe(requestedDrink);
-            //notepadUi.SetActive(true);
-            drinkTitleText.text = requestedDrink;
-            listText.text = "";
-            foreach (string ingredient in ingredientList)
-            {
-                listText.text += "\u2022 " + ingredient + "\n";
-            }
+
+            drinkTitleText.text = requestedDrink + "\nR to reset";
+            listText.text = ""; // start empty
+            shownIngredients.Clear();
+
+            notepadUi.SetActive(true);
         }
     }
 
+
+    private void OnIngredientAdded(string ingredient)
+    {
+        if (!waitingForDrink) return;
+
+        string normalized = Normalize(ingredient);
+
+        foreach (string target in ingredientList)
+        {
+            if (Normalize(target) == normalized && !shownIngredients.Contains(normalized))
+            {
+                shownIngredients.Add(normalized);
+                listText.text += "\u2022 " + target + "\n";
+                break;
+            }
+        }
+    }
 }

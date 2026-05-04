@@ -12,10 +12,13 @@ public class GameManager : MonoBehaviour
         FreeRoam,
         Bar,
         Collection,
-            Paused
+        Paused
     }
 
     public GameState CurrentGameState = GameState.FreeRoam;
+
+    // Track the drink submission count
+    public int drinkSubmissionCount = 0;
 
     [Header("UI")]
     public TMP_Text interactionText;
@@ -62,6 +65,16 @@ public class GameManager : MonoBehaviour
             interactionText.text = "";
     }
 
+    // =========================
+    // Track Drink Submissions
+    // =========================
+
+    // Increment the drink submission count
+    public void IncrementDrinkSubmissionCount()
+    {
+        drinkSubmissionCount++;
+    }
+
     public void NextTrack()
     {
         if (MusicManager.instance != null)
@@ -73,6 +86,7 @@ public class GameManager : MonoBehaviour
         if (MusicManager.instance != null)
             MusicManager.instance.PreviousTrack();
     }
+
     public void playTrack()
     {
         if (MusicManager.instance != null)
@@ -87,6 +101,5 @@ public class GameManager : MonoBehaviour
             MusicManager.instance.PauseTrack();
         play.SetActive(true);
         pause.SetActive(false);
-        
     }
 }

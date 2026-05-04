@@ -15,8 +15,6 @@ public class BarTrigger : MonoBehaviour
     private BarMat barMat;
     private DialogueUiManager dialogueUI;
 
-    private int drinkSubmissionCount = 0;
-
     private void Start()
     {
         inputHandler = FindObjectOfType<InputHandler>();
@@ -56,19 +54,15 @@ public class BarTrigger : MonoBehaviour
         if (dialogueUI == null)
             return;
 
-        if (dialogueUI.IsDialogueActive() && !dialogueUI.IsWaitingForDrink())
-        {
-            Debug.Log("Dialogue running ignoring input");
-            return;
-        }
-
-        if (isMonsterHunterNPC && drinkSubmissionCount < 3)
+        // Check if the NPC is the Monster Hunter and if the drink count is sufficient
+        if (isMonsterHunterNPC && GameManager.Instance.drinkSubmissionCount < 3)
         {
             GameManager.Instance.SetPrompt("Serve 3 drinks first", 3);
-            Debug.Log("MonsterHunter locked need 3 drinks first");
-            return;
+            Debug.Log("MonsterHunter locked: need 3 drinks first");
+            return;  // Prevent interaction if the requirement is not met
         }
 
+        // Allow the player to enter bar state and interact with the NPC
         playerInRange.EnterBarState(barMat);
 
         GameManager.Instance.SetPrompt("Press Q to leave", 4);
@@ -79,7 +73,8 @@ public class BarTrigger : MonoBehaviour
 
             CocktailSystem.Instance.SubmitDrink();
 
-            drinkSubmissionCount++;
+            // Increment the drink submission count in the GameManager
+            GameManager.Instance.IncrementDrinkSubmissionCount();
 
             return;
         }
@@ -89,6 +84,7 @@ public class BarTrigger : MonoBehaviour
         if (isMonsterHunterNPC)
             tagToLoad = monsterHunterTag;
 
+        // Load the dialogue based on the NPC type
         TextAsset dialogue = Resources.Load<TextAsset>(tagToLoad);
 
         if (dialogue != null)
