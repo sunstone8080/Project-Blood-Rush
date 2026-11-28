@@ -60,13 +60,11 @@ public class DialogueUiManager : MonoBehaviour
 
         if (_inputHandler != null && Input.GetMouseButtonDown(0))
         {
-            //if (waitingForDrink)
-            //    return;
-
             DisplayNextLine();
         }
     }
 
+    // Initializes dialogue system from the bar trigger, reading the dialogue text file and parsing it into lines for display
     public void StartDialogue(TextAsset dialogue)
     {
         _isDialogueActive = true;
@@ -83,6 +81,7 @@ public class DialogueUiManager : MonoBehaviour
 
         bool inReactions = false;
 
+        // Parse the dialogue lines, prepare the appropriate queues
         foreach (string raw in lines)
         {
             string line = raw.Trim();
@@ -126,6 +125,7 @@ public class DialogueUiManager : MonoBehaviour
         DisplayNextLine();
     }
 
+    // Displays line by dequeueing the next line from the queue, or ends dialogue if no lines remain
     public void DisplayNextLine()
     {
         if (isTyping)
@@ -156,6 +156,7 @@ public class DialogueUiManager : MonoBehaviour
         typingCoroutine = StartCoroutine(TypeSentence(currentSentence));
     }
 
+    // Coroutine to type out the sentence letter by letter
     IEnumerator TypeSentence(string sentence)
     {
         isTyping = true;
@@ -170,7 +171,7 @@ public class DialogueUiManager : MonoBehaviour
         isTyping = false;
     }
 
-  
+    // Called when a drink is submitted, checks if it matches the requested drink and shows appropriate reaction
     void OnDrinkSubmitted(string drinkName)
     {
         if (!waitingForDrink) return;
@@ -196,16 +197,9 @@ public class DialogueUiManager : MonoBehaviour
         }
     }
 
+    // Displays the reaction lines based on the result of the drink submission
     void ShowReaction(Queue<string> reactionLines)
     {
-        //if (typingCoroutine != null)
-        //{
-        //    StopCoroutine(typingCoroutine);
-        //    typingCoroutine = null;
-        //}
-
-        //isTyping = false;
-
         names.Clear();
         sentences.Clear();
 
@@ -231,10 +225,10 @@ public class DialogueUiManager : MonoBehaviour
         DisplayNextLine();
     }
 
+    // Ends the dialogue, hides the dialogue box, and returns control to the player
     public void EndDialogue()
     {
         _isDialogueActive = false;
-        //waitingForDrink = false;
         dialogueBox.SetActive(false);
         if (waitingForDrink) notepadUi.SetActive(true);
 
@@ -247,6 +241,7 @@ public class DialogueUiManager : MonoBehaviour
 
     public bool IsTyping() => isTyping;
 
+    // Skips the typing effect and immediately displays the full sentence on player input
     public void Skip()
     {
         if (isTyping)

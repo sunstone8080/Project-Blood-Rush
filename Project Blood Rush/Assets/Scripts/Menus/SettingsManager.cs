@@ -13,7 +13,7 @@ public class SettingsManager : MonoBehaviour
 
     private void Awake()
     {
-        // destroy duplicates of this instance, only 1 at all times
+        // destroy duplicates of this instance, set singleton
         if (Instance != null && Instance != this)
         {
             Destroy(this.gameObject);
@@ -24,7 +24,7 @@ public class SettingsManager : MonoBehaviour
         DontDestroyOnLoad(this.gameObject);
     }
 
-    // functions that options menu calls
+    // functions that options menu calls to set volume values in the audio mixer
     public void SetMasterVolume(float newVolume)
     {
         masterVol = newVolume;
